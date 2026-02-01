@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoL Defensive Kiting Trainer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="ui-layer">
+        <!-- Başlangıç Ekranı -->
+        <div id="start-screen">
+            <h1>Oyun Modu Seç</h1>
+            <p>Zorluk seviyesini seçerek oyuna başla</p>
+            <div class="difficulty-buttons">
+                <button onclick="startGame(1)" class="mode-btn normal">Level 1 (Normal)</button>
+                <button onclick="startGame(2)" class="mode-btn hard">Level 2 (Zor)</button>
+            </div>
+        </div>
+
+        <button id="settings-btn" onclick="toggleSettings()" class="hidden">⚙️ Ayarlar</button>
+        <div id="score-board" class="hidden">Skor: <span id="score">0</span></div>
+        <div id="game-over-screen" class="hidden">
+            <h1>OYUN BİTTİ</h1>
+            <p id="fail-reason"></p>
+            <button onclick="restartGame()">Tekrar Dene</button>
+        </div>
+        
+        <!-- Ayarlar Modalı -->
+        <div id="settings-modal" class="hidden">
+            <h2>Ayarlar</h2>
+            <div class="setting-item">
+                <label>Saldırı Hareketi Tuşu:</label>
+                <button id="key-bind-btn" onclick="startKeyBind()">A</button>
+            </div>
+            <div class="setting-item" style="margin-top: 10px;">
+                <label>Zorluk Seviyesi:</label>
+                <select id="difficulty-select" onchange="updateDifficulty()" style="padding: 5px; border-radius: 5px;">
+                    <option value="1">Level 1 (Normal)</option>
+                    <option value="2">Level 2 (Zor)</option>
+                </select>
+            </div>
+            <p id="key-bind-msg" class="hidden">Yeni tuşa basınız...</p>
+            <button class="close-btn" onclick="toggleSettings()">Kapat</button>
+        </div>
+
+        <div id="tutorial" class="hidden">
+            <p><strong>Sağ Tık:</strong> Hareket Et (Kaç)</p>
+            <p><strong><span id="current-key-display">A</span> + Sol Tık:</strong> Saldırı Modu & Vuruş</p>
+            <p>Düşmanlar sana değmeden onları vur!</p>
+        </div>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+    <script src="script.js"></script>
+</body>
+</html>
