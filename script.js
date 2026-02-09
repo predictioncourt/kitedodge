@@ -38,7 +38,7 @@ const player = {
     y: canvas.height / 2,
     radius: 15,
     color: '#3498db',
-    speed: 5,
+    speed: 300, // Pixel per second (was 5 per frame)
     targetX: canvas.width / 2,
     targetY: canvas.height / 2,
     range: 200 // Saldırı Menzili
@@ -143,10 +143,10 @@ class Projectile {
         // Zorluk seviyesine göre özellikler
         if (currentDifficulty === 2) {
             this.radius = 14; // Level 2: Biraz daha kalın (User isteği: 12 -> 10)
-            this.speed = 15;  // Level 2: Biraz daha hızlı (User isteği: 11 -> 10.5)
+            this.speed = 900;  // Level 2: Biraz daha hızlı (Pixel/sec)
         } else {
             this.radius = 8;  // Level 1: Normal
-            this.speed = 9;   // Level 1: Normal
+            this.speed = 540;   // Level 1: Normal (Pixel/sec)
         }
         this.color = '#f1c40f'; // Ezreal Q sarısı
 
@@ -156,9 +156,9 @@ class Projectile {
         this.vy = Math.sin(angle) * this.speed;
     }
 
-    update() {
-        this.x += this.vx;
-        this.y += this.vy;
+    update(dt) {
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
 
         // Oyuncuya çarpma kontrolü
         const dist = getDistance(this.x, this.y, player.x, player.y);
@@ -204,8 +204,8 @@ class Enemy {
         }
 
         // Zorluk seviyesine göre hız ve ateş sıklığı
-        let baseSpeedMin = 2;
-        let baseSpeedMax = 3.5;
+        let baseSpeedMin = 120; // Pixel/sec
+        let baseSpeedMax = 210; // Pixel/sec
         
         if (currentDifficulty === 2) {
             // Level 2: Hız %1 artar (User isteği: %10 -> %1)
@@ -224,10 +224,10 @@ class Enemy {
         this.lastShotTime = Date.now();
     }
 
-    update() {
+    update(dt) {
         const angle = Math.atan2(player.y - this.y, player.x - this.x);
-        this.x += Math.cos(angle) * this.speed;
-        this.y += Math.sin(angle) * this.speed;
+        this.x += Math.cos(angle) * this.speed * dt;
+        this.y += Math.sin(angle) * this.speed * dt;
 
         // Turret Konumlandırma (Düşmanın arkasında)
         // Düşman oyuncuya dönük olduğu için, tam tersi yönde (angle + PI) olacak
@@ -296,18 +296,19 @@ function spawnEnemy(timestamp) {
     }
 }
 
-function updatePlayer() {
+function updatePlayer(dt) {
     const dist = getDistance(player.x, player.y, player.targetX, player.targetY);
+    const moveAmount = player.speed * dt;
     
     // Titremeyi önlemek için: Eğer mesafe hızdan küçükse direkt hedefe ışınlan
     if (dist > 0) {
-        if (dist < player.speed) {
+        if (dist < moveAmount) {
             player.x = player.targetX;
             player.y = player.targetY;
         } else {
             const angle = Math.atan2(player.targetY - player.y, player.targetX - player.x);
-            player.x += Math.cos(angle) * player.speed;
-            player.y += Math.sin(angle) * player.speed;
+            player.x += Math.cos(angle) * moveAmount;
+            player.y += Math.sin(angle) * moveAmount;
         }
     }
 }
@@ -347,18 +348,29 @@ function draw() {
     projectiles.forEach(proj => proj.draw());
 }
 
+let lastTime = 0;
 function gameLoop(timestamp) {
-    if (!gameRunning) return;
+    if (!gameRunning) {
+        lastTime = 0;
+        return;
+    }
+
+    if (!lastTime) lastTime = timestamp;
+    let dt = (timestamp - lastTime) / 1000;
+    lastTime = timestamp;
+
+    // Delta time çok büyükse (örn: sekme değişimi sonrası), sabitle
+    if (dt > 0.1) dt = 0.1;
 
     spawnEnemy(timestamp);
     
-    updatePlayer();
-    enemies.forEach(enemy => enemy.update());
+    updatePlayer(dt);
+    enemies.forEach(enemy => enemy.update(dt));
 
     // Mermileri Güncelle ve Ekrandan Çıkanları Sil
     for (let i = projectiles.length - 1; i >= 0; i--) {
         const proj = projectiles[i];
-        proj.update();
+        proj.update(dt);
         
         // Ekran dışına çıktıysa sil
         if (proj.x < -50 || proj.x > canvas.width + 50 || 
